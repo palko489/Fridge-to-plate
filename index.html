@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fridge to Plate</title>
+  <!-- Load Tailwind CSS for responsive layout and utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Supabase JS v2 for optional email/password auth and credit persistence -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Load Inter & Plus Jakarta Sans typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF7F2',
+            ink: '#1C1917',
+            terracotta: {
+              DEFAULT: '#C2410C',
+              hover: '#9A3412',
+              soft: '#FFF7ED',
+              border: '#FDBA74',
+            },
+            surface: '#FFFFFF',
+            hairline: '#E7E2DA',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Ensure crisp rendering and prevent horizontal overflow on mobile */
+    html,
+    body {
+      background-color: #FAF7F2;
+      color: #1C1917;
+      overflow-x: hidden;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-cream text-ink font-sans min-h-screen flex flex-col antialiased">
+  <!-- Top Header -->
+  <header class="w-full bg-surface/95 backdrop-blur-sm border-b border-hairline sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Title (no hyphens) -->
+      <a href="#top" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-terracotta text-white flex items-center justify-center shadow-xs shrink-0">
+          <!-- Simple inline SVG plate/whisk mark -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 11h18" />
+            <path d="M5 11a7 7 0 0 1 14 0" />
+            <path d="M12 4v2" />
+            <path d="M6 15h12" />
+            <path d="M8 19h8" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-ink block leading-none">
+            Fridge to Plate
+          </span>
+          <span class="text-[11px] text-stone-500 hidden sm:inline">
+            Recipes &amp; nutrition from what you already have
+          </span>
+        </div>
+      </a>
+
+      <!-- Right Controls: Credits Badge + Sign In / Sign Out -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <span
+          id="credits-badge"
+          class="text-xs font-semibold px-3 py-1.5 rounded-full bg-terracotta-soft text-terracotta border border-terracotta-border/60 whitespace-nowrap"
+        >
+          3 free generations left
+        </span>
+        <button
+          type="button"
+          id="open-auth-btn"
+          class="text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl bg-surface hover:bg-stone-50 text-ink border border-hairline transition-colors whitespace-nowrap"
+        >
+          Sign In / Register
+        </button>
+        <button
+          type="button"
+          id="sign-out-btn"
+          class="hidden text-xs sm:text-sm font-medium px-3 py-2 rounded-xl text-stone-600 hover:text-ink hover:bg-stone-100 transition-colors whitespace-nowrap"
+        >
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="top" class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+    <!-- Hero Intro -->
+    <section class="text-center max-w-2xl mx-auto">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-hairline text-xs font-medium text-stone-600 mb-3">
+        <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+        Skip the grocery run · Cook what is inside
+      </div>
+      <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-[42px] tracking-tight text-ink leading-tight">
+        Turn home ingredients into <span class="text-terracotta">2–3 easy recipes</span>
+      </h1>
+      <p class="text-stone-600 text-sm sm:text-base mt-3 leading-relaxed">
+        Type what is in your fridge, freezer, or pantry, pick your style, and get practical recipes with step-by-step instructions and estimated nutrition per serving.
+      </p>
+    </section>
+
+    <!-- Main Recipe Generator Card -->
+    <section aria-labelledby="generator-heading" class="bg-surface rounded-2xl border border-hairline p-5 sm:p-7 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 id="generator-heading" class="font-display font-bold text-lg sm:text-xl text-ink">
+          What ingredients do you have right now?
+        </h2>
+        <span id="active-account-label" class="text-xs text-stone-500">
+          Guest session · 3 free generations
+        </span>
+      </div>
+
+      <!-- Ingredient Text Input -->
+      <div class="mb-4">
+        <label for="ingredients-input" class="sr-only">Ingredients list</label>
+        <textarea
+          id="ingredients-input"
+          rows="3"
+          placeholder="Example: eggs, spinach, rice, cheese, garlic..."
+          class="w-full rounded-xl border border-hairline bg-cream/60 px-4 py-3 text-sm sm:text-base text-ink placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-terracotta/25 focus:border-terracotta transition-colors resize-y"
+        ></textarea>
+      </div>
+
+      <!-- Quick-Add Ingredient Chips -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">
+            Quick-add ingredients
+          </span>
+          <button
+            type="button"
+            id="clear-ingredients-btn"
+            class="text-xs font-medium text-stone-500 hover:text-terracotta transition-colors"
+          >
+            Clear input
+          </button>
+        </div>
+        <div id="quick-chips-container" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Dietary / Style Preference Pills -->
+      <div class="mb-6">
+        <span class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2">
+          Recipe style or preference
+        </span>
+        <div id="preference-pills-container" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Generate CTA Row -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-hairline">
+        <p class="text-xs text-stone-500">
+          Basic staples like salt, pepper, water, and cooking oil are assumed available.
+        </p>
+        <button
+          type="button"
+          id="generate-btn"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-terracotta hover:bg-terracotta-hover disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm sm:text-base px-6 py-3.5 rounded-xl shadow-xs transition-colors shrink-0"
+        >
+          <span id="generate-btn-label">Generate 2–3 Recipes</span>
+        </button>
+      </div>
+
+      <!-- Status / Error / Info Message Box -->
+      <div
+        id="status-box"
+        class="hidden mt-4 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border"
+        role="status"
+      ></div>
+    </section>
+
+    <!-- Loading Indicator -->
+    <section id="loading-section" class="hidden bg-surface rounded-2xl border border-hairline p-6 text-center">
+      <div class="inline-flex items-center gap-3 text-sm font-semibold text-ink">
+        <span class="w-5 h-5 rounded-full border-2 border-terracotta border-t-transparent animate-spin"></span>
+        <span>Creating recipes and estimating nutrition...</span>
+      </div>
+    </section>
+
+    <!-- Generated Recipes Results Section -->
+    <section id="results-section" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-ink">Your Recipe Ideas</h2>
+          <p class="text-xs sm:text-sm text-stone-600 mt-0.5">
+            Disclaimer: Nutrition values (calories, protein, carbs, fat) are AI-generated estimates per serving—always verify ingredients, portions, and allergies.
+          </p>
+        </div>
+      </div>
+      <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- Upgrade & Access Code Section -->
+    <section aria-labelledby="upgrade-heading" class="bg-surface rounded-2xl border border-hairline p-5 sm:p-7 shadow-xs">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 pb-6 border-b border-hairline">
+        <div>
+          <span class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-terracotta-soft text-terracotta border border-terracotta-border/60 mb-2">
+            Credit Pack
+          </span>
+          <h2 id="upgrade-heading" class="font-display font-extrabold text-2xl text-ink">
+            30 Recipes for €4.99
+          </h2>
+          <p class="text-sm text-stone-600 mt-1 max-w-xl">
+            Need more meal ideas from your fridge? Get 30 additional recipe generations and redeem your access code below.
+          </p>
+        </div>
+        <div class="shrink-0">
+          <!-- Replace href with your live Gumroad or Lemon Squeezy checkout URL -->
+          <a
+            id="checkout-link"
+            href="https://gumroad.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-2 bg-terracotta hover:bg-terracotta-hover text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors"
+          >
+            <span>Buy 30 Recipes — €4.99</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17L17 7" />
+              <path d="M7 7h10v10" />
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Access Code Form -->
+      <div class="pt-5">
+        <label for="access-code-input" class="block text-sm font-semibold text-ink mb-2">
+          Have an access code? Unlock +30 generations
+        </label>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input
+            type="text"
+            id="access-code-input"
+            placeholder="Enter access code (try PLATE30)"
+            class="flex-1 rounded-xl border border-hairline bg-cream/60 px-4 py-2.5 text-sm text-ink placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-terracotta/25 focus:border-terracotta uppercase tracking-wider font-medium"
+          />
+          <button
+            type="button"
+            id="redeem-code-btn"
+            class="inline-flex items-center justify-center bg-ink hover:bg-stone-800 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors shrink-0"
+          >
+            Unlock +30
+          </button>
+        </div>
+        <p id="code-status" class="hidden text-xs font-medium mt-2"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="w-full border-t border-hairline bg-surface/70 mt-8">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
+      <span>Fridge to Plate · Practical meals from what you already have.</span>
+      <span>Nutrition figures are rough estimates per serving.</span>
+    </div>
+  </footer>
+
+  <!-- Sign In / Register Modal (non-blocking, hidden by default) -->
+  <div
+    id="auth-modal"
+    class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-2xs flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="auth-modal-title"
+  >
+    <div class="bg-surface w-full max-w-md rounded-2xl border border-hairline shadow-xl p-6 relative animate-fade-in">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h2 id="auth-modal-title" class="font-display font-bold text-xl text-ink">
+            Sign in to Fridge to Plate
+          </h2>
+          <p id="auth-modal-subtitle" class="text-xs sm:text-sm text-stone-500 mt-0.5">
+            Keep track of your recipe generations across sessions.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="close-auth-modal-btn"
+          aria-label="Close modal"
+          class="w-8 h-8 rounded-lg flex items-center justify-center text-stone-500 hover:text-ink hover:bg-stone-100 transition-colors"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Login / Register Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 bg-cream p-1 rounded-xl border border-hairline mb-4">
+        <button
+          type="button"
+          id="mode-login-btn"
+          class="py-2 rounded-lg text-xs sm:text-sm font-semibold bg-surface text-ink shadow-2xs transition-all"
+        >
+          Sign In
+        </button>
+        <button
+          type="button"
+          id="mode-register-btn"
+          class="py-2 rounded-lg text-xs sm:text-sm font-medium text-stone-600 hover:text-ink transition-all"
+        >
+          Register
+        </button>
+      </div>
+
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label for="auth-email" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1">
+            Email
+          </label>
+          <input
+            type="email"
+            id="auth-email"
+            required
+            placeholder="you@example.com"
+            class="w-full rounded-xl border border-hairline bg-cream/60 px-3.5 py-2.5 text-sm text-ink placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-terracotta/25 focus:border-terracotta"
+          />
+        </div>
+
+        <div>
+          <label for="auth-password" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1">
+            Password
+          </label>
+          <input
+            type="password"
+            id="auth-password"
+            required
+            minlength="6"
+            placeholder="At least 6 characters"
+            class="w-full rounded-xl border border-hairline bg-cream/60 px-3.5 py-2.5 text-sm text-ink placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-terracotta/25 focus:border-terracotta"
+          />
+        </div>
+
+        <div id="auth-feedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium border"></div>
+
+        <button
+          type="submit"
+          id="auth-submit-btn"
+          class="w-full bg-terracotta hover:bg-terracotta-hover text-white font-semibold text-sm py-3 rounded-xl transition-colors"
+        >
+          Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // --- Configuration ---
+    const QUICK_ADD_INGREDIENTS = [
+      'eggs',
+      'spinach',
+      'rice',
+      'chicken',
+      'tomatoes',
+      'cheese',
+      'garlic',
+      'pasta',
+      'beans',
+      'onions',
+    ];
+
+    const PREFERENCE_OPTIONS = [
+      'Any',
+      'High-Protein',
+      'Under 15 Min',
+      'Expiry Saver',
+      'Vegetarian',
+    ];
+
+    const FREE_CREDITS = 3;
+    const PACK_CREDITS = 30;
+    const VALID_CODES = ['PLATE30'];
+
+    const STORAGE_KEYS = {
+      GUEST_CREDITS: 'ftp_guest_credits_v1',
+      DEMO_ACCOUNTS: 'ftp_demo_accounts_v1',
+      DEMO_SESSION: 'ftp_demo_session_v1',
+    };
+
+    // Optional Supabase setup: replace placeholders with real values when ready
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+    const hasRealSupabaseConfig =
+      SUPABASE_URL.startsWith('https://') &&
+      !SUPABASE_URL.includes('YOUR_SUPABASE_') &&
+      !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_');
+
+    let supabaseClient = null;
+    if (hasRealSupabaseConfig && window.supabase && typeof window.supabase.createClient === 'function') {
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (err) {
+        console.warn('Supabase client init fallback:', err);
+        supabaseClient = null;
+      }
+    }
+
+    // --- State ---
+    let selectedPreference = 'Any';
+    let authMode = 'login'; // 'login' | 'register'
+    let currentUser = null; // { id, email }
+    let creditsLeft = FREE_CREDITS;
+    let redeemedCodes = [];
+
+    // --- DOM References ---
+    const creditsBadge = document.getElementById('credits-badge');
+    const activeAccountLabel = document.getElementById('active-account-label');
+    const openAuthBtn = document.getElementById('open-auth-btn');
+    const signOutBtn = document.getElementById('sign-out-btn');
+    const ingredientsInput = document.getElementById('ingredients-input');
+    const clearIngredientsBtn = document.getElementById('clear-ingredients-btn');
+    const quickChipsContainer = document.getElementById('quick-chips-container');
+    const preferencePillsContainer = document.getElementById('preference-pills-container');
+    const generateBtn = document.getElementById('generate-btn');
+    const generateBtnLabel = document.getElementById('generate-btn-label');
+    const statusBox = document.getElementById('status-box');
+    const loadingSection = document.getElementById('loading-section');
+    const resultsSection = document.getElementById('results-section');
+    const recipesGrid = document.getElementById('recipes-grid');
+    const accessCodeInput = document.getElementById('access-code-input');
+    const redeemCodeBtn = document.getElementById('redeem-code-btn');
+    const codeStatus = document.getElementById('code-status');
+
+    // Auth Modal DOM
+    const authModal = document.getElementById('auth-modal');
+    const authModalTitle = document.getElementById('auth-modal-title');
+    const authModalSubtitle = document.getElementById('auth-modal-subtitle');
+    const closeAuthModalBtn = document.getElementById('close-auth-modal-btn');
+    const modeLoginBtn = document.getElementById('mode-login-btn');
+    const modeRegisterBtn = document.getElementById('mode-register-btn');
+    const authForm = document.getElementById('auth-form');
+    const authEmailInput = document.getElementById('auth-email');
+    const authPasswordInput = document.getElementById('auth-password');
+    const authFeedback = document.getElementById('auth-feedback');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+
+    // --- Safe Storage Helpers ---
+    function readJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function writeJsonStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore storage quota or privacy restrictions
+      }
+    }
+
+    function normalizeEmail(email) {
+      return String(email || '').trim().toLowerCase();
+    }
+
+    // --- Credit & Session Management ---
+    function loadGuestState() {
+      const saved = readJsonStorage(STORAGE_KEYS.GUEST_CREDITS, {
+        credits: FREE_CREDITS,
+        codes: [],
+      });
+      creditsLeft = Number.isFinite(Number(saved.credits)) ? Math.max(0, Number(saved.credits)) : FREE_CREDITS;
+      redeemedCodes = Array.isArray(saved.codes) ? saved.codes : [];
+    }
+
+    function saveGuestState() {
+      writeJsonStorage(STORAGE_KEYS.GUEST_CREDITS, {
+        credits: creditsLeft,
+        codes: redeemedCodes,
+      });
+    }
+
+    function loadUserState(user) {
+      if (!user) {
+        loadGuestState();
+        updateCreditUI();
+        return;
+      }
+      const accounts = readJsonStorage(STORAGE_KEYS.DEMO_ACCOUNTS, {});
+      const key = normalizeEmail(user.email);
+      if (!accounts[key]) {
+        accounts[key] = {
+          email: user.email,
+          password: '',
+          credits: FREE_CREDITS,
+          codes: [],
+        };
+        writeJsonStorage(STORAGE_KEYS.DEMO_ACCOUNTS, accounts);
+      }
+      creditsLeft = Number.isFinite(Number(accounts[key].credits))
+        ? Math.max(0, Number(accounts[key].credits))
+        : FREE_CREDITS;
+      redeemedCodes = Array.isArray(accounts[key].codes) ? accounts[key].codes : [];
+      updateCreditUI();
+    }
+
+    function saveCurrentState() {
+      if (!currentUser) {
+        saveGuestState();
+        return;
+      }
+      const accounts = readJsonStorage(STORAGE_KEYS.DEMO_ACCOUNTS, {});
+      const key = normalizeEmail(currentUser.email);
+      accounts[key] = {
+        ...(accounts[key] || {}),
+        email: currentUser.email,
+        credits: creditsLeft,
+        codes: redeemedCodes,
+      };
+      writeJsonStorage(STORAGE_KEYS.DEMO_ACCOUNTS, accounts);
+    }
+
+    function updateCreditUI() {
+      const safeCredits = Math.max(0, Number(creditsLeft) || 0);
+      creditsBadge.textContent = `${safeCredits} ${safeCredits === 1 ? 'generation' : 'generations'} left`;
+
+      if (safeCredits === 0) {
+        creditsBadge.className =
+          'text-xs font-semibold px-3 py-1.5 rounded-full bg-red-50 text-red-700 border border-red-200 whitespace-nowrap';
+      } else {
+        creditsBadge.className =
+          'text-xs font-semibold px-3 py-1.5 rounded-full bg-terracotta-soft text-terracotta border border-terracotta-border/60 whitespace-nowrap';
+      }
+
+      if (currentUser && currentUser.email) {
+        openAuthBtn.textContent = currentUser.email;
+        signOutBtn.classList.remove('hidden');
+        activeAccountLabel.textContent = `Signed in as ${currentUser.email}`;
+      } else {
+        openAuthBtn.textContent = 'Sign In / Register';
+        signOutBtn.classList.add('hidden');
+        activeAccountLabel.textContent = supabaseClient
+          ? 'Guest session (sign in to sync)'
+          : 'Guest session · local browser mode';
+      }
+    }
+
+    async function initSession() {
+      if (supabaseClient) {
+        try {
+          const { data } = await supabaseClient.auth.getSession();
+          if (data?.session?.user) {
+            currentUser = {
+              id: data.session.user.id,
+              email: data.session.user.email || '',
+            };
+            loadUserState(currentUser);
+          } else {
+            currentUser = null;
+            loadGuestState();
+            updateCreditUI();
+          }
+
+          supabaseClient.auth.onAuthStateChange((_event, session) => {
+            if (session?.user) {
+              currentUser = {
+                id: session.user.id,
+                email: session.user.email || '',
+              };
+              loadUserState(currentUser);
+            } else {
+              currentUser = null;
+              loadGuestState();
+              updateCreditUI();
+            }
+          });
+          return;
+        } catch (err) {
+          console.warn('Session check fallback to local mode:', err);
+        }
+      }
+
+      const savedDemoEmail = readJsonStorage(STORAGE_KEYS.DEMO_SESSION, '');
+      if (savedDemoEmail) {
+        currentUser = { id: `local_${savedDemoEmail}`, email: savedDemoEmail };
+        loadUserState(currentUser);
+      } else {
+        currentUser = null;
+        loadGuestState();
+        updateCreditUI();
+      }
+    }
+
+    // --- Auth Modal Logic ---
+    function openAuthModal(mode = 'login') {
+      authMode = mode;
+      authFeedback.classList.add('hidden');
+      authFeedback.textContent = '';
+
+      if (authMode === 'login') {
+        authModalTitle.textContent = 'Sign in to Fridge to Plate';
+        authModalSubtitle.textContent = 'Sign in to access your account and recipe generations.';
+        authSubmitBtn.textContent = 'Sign In';
+        modeLoginBtn.className = 'py-2 rounded-lg text-xs sm:text-sm font-semibold bg-surface text-ink shadow-2xs transition-all';
+        modeRegisterBtn.className = 'py-2 rounded-lg text-xs sm:text-sm font-medium text-stone-600 hover:text-ink transition-all';
+      } else {
+        authModalTitle.textContent = 'Create an account';
+        authModalSubtitle.textContent = 'Start with 3 free recipe generations and unlock +30 anytime.';
+        authSubmitBtn.textContent = 'Create Account';
+        modeRegisterBtn.className = 'py-2 rounded-lg text-xs sm:text-sm font-semibold bg-surface text-ink shadow-2xs transition-all';
+        modeLoginBtn.className = 'py-2 rounded-lg text-xs sm:text-sm font-medium text-stone-600 hover:text-ink transition-all';
+      }
+
+      authModal.classList.remove('hidden');
+      authEmailInput.focus();
+    }
+
+    function closeAuthModal() {
+      authModal.classList.add('hidden');
+      authForm.reset();
+      authFeedback.classList.add('hidden');
+    }
+
+    function showAuthFeedback(message, isError = true) {
+      authFeedback.textContent = message;
+      authFeedback.classList.remove('hidden');
+      authFeedback.className = isError
+        ? 'rounded-xl px-3.5 py-2.5 text-xs font-medium border bg-red-50 text-red-700 border-red-200'
+        : 'rounded-xl px-3.5 py-2.5 text-xs font-medium border bg-emerald-50 text-emerald-800 border-emerald-200';
+    }
+
+    async function handleAuthSubmit(event) {
+      event.preventDefault();
+      const email = normalizeEmail(authEmailInput.value);
+      const password = authPasswordInput.value || '';
+
+      if (!email || password.length < 6) {
+        showAuthFeedback('Enter a valid email address and a password (min 6 characters).', true);
+        return;
+      }
+
+      authSubmitBtn.disabled = true;
+      authSubmitBtn.textContent = authMode === 'login' ? 'Signing in...' : 'Creating account...';
+
+      try {
+        if (supabaseClient) {
+          if (authMode === 'register') {
+            const { data, error } = await supabaseClient.auth.signUp({ email, password });
+            if (error) {
+              showAuthFeedback(error.message || 'Registration failed.', true);
+              return;
+            }
+            if (data?.user && data?.session) {
+              currentUser = { id: data.user.id, email: data.user.email || email };
+              loadUserState(currentUser);
+              closeAuthModal();
+              showStatus('Account created! You have 3 free generations ready.', 'success');
+            } else {
+              showAuthFeedback('Account created! Confirm your email if required, then sign in.', false);
+            }
+          } else {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) {
+              showAuthFeedback(error.message || 'Sign in failed.', true);
+              return;
+            }
+            if (data?.user) {
+              currentUser = { id: data.user.id, email: data.user.email || email };
+              loadUserState(currentUser);
+              closeAuthModal();
+              showStatus(`Signed in as ${currentUser.email}.`, 'success');
+            }
+          }
+          return;
+        }
+
+        // Safe browser fallback when Supabase keys are placeholders
+        const accounts = readJsonStorage(STORAGE_KEYS.DEMO_ACCOUNTS, {});
+        if (authMode === 'register') {
+          if (accounts[email]) {
+            showAuthFeedback('An account with that email already exists in browser storage. Switch to Sign In.', true);
+            return;
+          }
+          accounts[email] = {
+            email,
+            password,
+            credits: FREE_CREDITS,
+            codes: [],
+          };
+          writeJsonStorage(STORAGE_KEYS.DEMO_ACCOUNTS, accounts);
+          writeJsonStorage(STORAGE_KEYS.DEMO_SESSION, email);
+          currentUser = { id: `local_${email}`, email };
+          loadUserState(currentUser);
+          closeAuthModal();
+          showStatus('Account created in browser mode with 3 free generations.', 'success');
+        } else {
+          const existing = accounts[email];
+          if (existing && existing.password && existing.password !== password) {
+            showAuthFeedback('Incorrect password for this account.', true);
+            return;
+          }
+          if (!existing) {
+            accounts[email] = {
+              email,
+              password,
+              credits: FREE_CREDITS,
+              codes: [],
+            };
+            writeJsonStorage(STORAGE_KEYS.DEMO_ACCOUNTS, accounts);
+          }
+          writeJsonStorage(STORAGE_KEYS.DEMO_SESSION, email);
+          currentUser = { id: `local_${email}`, email };
+          loadUserState(currentUser);
+          closeAuthModal();
+          showStatus(`Signed in as ${email}.`, 'success');
+        }
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = authMode === 'login' ? 'Sign In' : 'Create Account';
+      }
+    }
+
+    async function handleSignOut() {
+      if (supabaseClient) {
+        try {
+          await supabaseClient.auth.signOut();
+        } catch (err) {
+          console.warn('Sign out notice:', err);
+        }
+      }
+      writeJsonStorage(STORAGE_KEYS.DEMO_SESSION, '');
+      currentUser = null;
+      loadGuestState();
+      updateCreditUI();
+      showStatus('Signed out. Switched back to guest session.', 'info');
+    }
+
+    // --- Status Box Helper ---
+    function showStatus(message, type = 'info') {
+      statusBox.textContent = message;
+      statusBox.classList.remove('hidden');
+
+      if (type === 'error') {
+        statusBox.className =
+          'mt-4 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border bg-red-50 text-red-700 border-red-200';
+      } else if (type === 'success') {
+        statusBox.className =
+          'mt-4 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border bg-emerald-50 text-emerald-800 border-emerald-200';
+      } else {
+        statusBox.className =
+          'mt-4 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border bg-terracotta-soft text-terracotta border-terracotta-border/60';
+      }
+    }
+
+    function hideStatus() {
+      statusBox.classList.add('hidden');
+      statusBox.textContent = '';
+    }
+
+    // --- Chips & Preference Pills ---
+    function addIngredient(item) {
+      const current = ingredientsInput.value.trim();
+      const parts = current
+        ? current
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
+      const exists = parts.some((p) => p.toLowerCase() === item.toLowerCase());
+      if (!exists) {
+        parts.push(item);
+        ingredientsInput.value = parts.join(', ');
+      }
+      ingredientsInput.focus();
+    }
+
+    function renderQuickChips() {
+      quickChipsContainer.innerHTML = '';
+      QUICK_ADD_INGREDIENTS.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = `+ ${item}`;
+        btn.className =
+          'px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-cream hover:bg-terracotta-soft text-ink hover:text-terracotta border border-hairline hover:border-terracotta-border transition-colors';
+        btn.addEventListener('click', () => addIngredient(item));
+        quickChipsContainer.appendChild(btn);
+      });
+    }
+
+    function renderPreferencePills() {
+      preferencePillsContainer.innerHTML = '';
+      PREFERENCE_OPTIONS.forEach((pref) => {
+        const isActive = selectedPreference === pref;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = pref;
+        btn.className = isActive
+          ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-terracotta text-white border border-terracotta transition-colors'
+          : 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-cream hover:bg-stone-100 text-stone-700 border border-hairline transition-colors';
+        btn.addEventListener('click', () => {
+          selectedPreference = pref;
+          renderPreferencePills();
+        });
+        preferencePillsContainer.appendChild(btn);
+      });
+    }
+
+    // --- Fallback Sample Recipes When /api/generate Is Not Deployed Yet ---
+    function buildFallbackRecipes(rawIngredients, preference) {
+      const list = rawIngredients
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const first = list[0] || 'eggs';
+      const second = list[1] || 'spinach';
+      const third = list[2] || 'garlic';
+
+      return [
+        {
+          title: `Quick ${capitalize(first)} & ${capitalize(second)} Skillet`,
+          prepAndCookTime: '15 mins',
+          servings: 2,
+          ingredientsUsed: list.slice(0, 4).concat(['olive oil', 'salt', 'black pepper']),
+          steps: [
+            `Warm a splash of oil in a skillet over medium heat and sauté ${third} for 30 seconds.`,
+            `Add ${first} and ${second}, cooking until tender and well combined.`,
+            'Season to taste with salt and pepper, then serve warm.',
+          ],
+          estimatedNutritionPerServing: {
+            calories: 360,
+            protein_g: 22,
+            carbs_g: 18,
+            fat_g: 21,
+          },
+        },
+        {
+          title: `${capitalize(second)} & ${capitalize(first)} Everyday Bowl`,
+          prepAndCookTime: '20 mins',
+          servings: 1,
+          ingredientsUsed: [first, second, third, 'water or broth', 'basic spices'],
+          steps: [
+            `Prep ${first} and ${second} into bite-sized pieces.`,
+            'Simmer or pan-sear with a little liquid and seasonings until cooked through.',
+            'Spoon into a bowl and finish with your favorite pantry spices.',
+          ],
+          estimatedNutritionPerServing: {
+            calories: 410,
+            protein_g: 25,
+            carbs_g: 32,
+            fat_g: 19,
+          },
+        },
+        {
+          title: `Simple ${preference === 'Any' ? 'Pantry' : preference} Comfort Plate`,
+          prepAndCookTime: '18 mins',
+          servings: 2,
+          ingredientsUsed: list.length ? list : ['eggs', 'spinach', 'garlic'],
+          steps: [
+            'Combine your prepared ingredients in a single pan over moderate heat.',
+            'Stir occasionally until flavors blend and everything is piping hot.',
+            'Plate immediately and enjoy.',
+          ],
+          estimatedNutritionPerServing: {
+            calories: 390,
+            protein_g: 20,
+            carbs_g: 28,
+            fat_g: 20,
+          },
+        },
+      ];
+    }
+
+    function capitalize(str) {
+      if (!str) return '';
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    // --- Render Recipe Cards ---
+    function renderRecipes(recipes) {
+      recipesGrid.innerHTML = '';
+
+      recipes.slice(0, 3).forEach((recipe) => {
+        const nutrition = recipe.estimatedNutritionPerServing || {};
+        const calories = nutrition.calories ?? '—';
+        const protein = nutrition.protein_g ?? '—';
+        const carbs = nutrition.carbs_g ?? '—';
+        const fat = nutrition.fat_g ?? '—';
+
+        const usedList = Array.isArray(recipe.ingredientsUsed) ? recipe.ingredientsUsed : [];
+        const stepsList = Array.isArray(recipe.steps) ? recipe.steps : [];
+
+        const card = document.createElement('article');
+        card.className =
+          'bg-surface rounded-2xl border border-hairline p-5 flex flex-col justify-between gap-4 shadow-2xs animate-fade-in';
+
+        const ingredientsHtml = usedList
+          .map((ing) => `<li class="text-xs sm:text-sm text-stone-700">${escapeHtml(ing)}</li>`)
+          .join('');
+
+        const stepsHtml = stepsList
+          .map(
+            (step, idx) =>
+              `<li class="text-xs sm:text-sm text-stone-700 leading-relaxed"><span class="font-semibold text-ink mr-1.5">${idx + 1}.</span>${escapeHtml(step)}</li>`
+          )
+          .join('');
+
+        card.innerHTML = `
+          <div class="space-y-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-stone-500 mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-full bg-cream border border-hairline text-ink">
+                  ${escapeHtml(recipe.prepAndCookTime || '20 mins')}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full bg-cream border border-hairline text-ink">
+                  ${escapeHtml(String(recipe.servings || 1))} ${Number(recipe.servings) === 1 ? 'serving' : 'servings'}
+                </span>
+              </div>
+              <h3 class="font-display font-bold text-lg text-ink leading-snug">
+                ${escapeHtml(recipe.title || 'Home Recipe')}
+              </h3>
+            </div>
+
+            <!-- Estimated Nutrition Per Serving -->
+            <div class="grid grid-cols-4 gap-1.5 bg-cream rounded-xl p-2.5 border border-hairline text-center">
+              <div>
+                <span class="block text-[11px] text-stone-500">Calories</span>
+                <span class="font-bold text-xs sm:text-sm text-ink">${escapeHtml(String(calories))}</span>
+              </div>
+              <div>
+                <span class="block text-[11px] text-stone-500">Protein</span>
+                <span class="font-bold text-xs sm:text-sm text-terracotta">${escapeHtml(String(protein))}g</span>
+              </div>
+              <div>
+                <span class="block text-[11px] text-stone-500">Carbs</span>
+                <span class="font-bold text-xs sm:text-sm text-ink">${escapeHtml(String(carbs))}g</span>
+              </div>
+              <div>
+                <span class="block text-[11px] text-stone-500">Fat</span>
+                <span class="font-bold text-xs sm:text-sm text-ink">${escapeHtml(String(fat))}g</span>
+              </div>
+            </div>
+
+            <!-- Ingredients Used -->
+            <div>
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
+                Ingredients used
+              </h4>
+              <ul class="list-disc list-inside space-y-1">
+                ${ingredientsHtml}
+              </ul>
+            </div>
+
+            <!-- Step-by-step Instructions -->
+            <div>
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
+                Steps
+              </h4>
+              <ol class="space-y-1.5">
+                ${stepsHtml}
+              </ol>
+            </div>
+          </div>
+        `;
+
+        recipesGrid.appendChild(card);
+      });
+
+      resultsSection.classList.remove('hidden');
+      resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = String(text ?? '');
+      return div.innerHTML;
+    }
+
+    // --- Generate Recipes Handler ---
+    async function handleGenerateRecipes() {
+      hideStatus();
+
+      const ingredients = ingredientsInput.value.trim();
+      if (!ingredients) {
+        showStatus('Please enter at least one ingredient you have at home.', 'error');
+        ingredientsInput.focus();
+        return;
+      }
+
+      if (creditsLeft <= 0) {
+        showStatus(
+          'You have 0 recipe generations left. Unlock 30 recipes for €4.99 below using access code PLATE30.',
+          'error'
+        );
+        document.getElementById('access-code-input').focus();
+        return;
+      }
+
+      generateBtn.disabled = true;
+      generateBtnLabel.textContent = 'Generating...';
+      loadingSection.classList.remove('hidden');
+
+      try {
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ingredients,
+            preference: selectedPreference,
+          }),
+        });
+
+        if (!response.ok) {
+          let errMsg = `Request failed (${response.status})`;
+          try {
+            const errJson = await response.json();
+            if (errJson?.error) errMsg = errJson.error;
+          } catch (_) {
+            // Non-JSON error body
+          }
+          throw new Error(errMsg);
+        }
+
+        const data = await response.json();
+        const recipes = Array.isArray(data?.recipes) ? data.recipes : [];
+        if (recipes.length === 0) {
+          throw new Error('No recipes returned by server.');
+        }
+
+        creditsLeft = Math.max(0, creditsLeft - 1);
+        saveCurrentState();
+        updateCreditUI();
+        renderRecipes(recipes);
+      } catch (err) {
+        // Graceful sample fallback when /api/generate is not deployed yet
+        console.warn('Using sample recipe fallback:', err);
+        const fallbackRecipes = buildFallbackRecipes(ingredients, selectedPreference);
+        creditsLeft = Math.max(0, creditsLeft - 1);
+        saveCurrentState();
+        updateCreditUI();
+        renderRecipes(fallbackRecipes);
+        showStatus(
+          'Showing sample recipes because /api/generate was not reachable yet. Deploy api/generate.js with GEMINI_API_KEY for live AI recipes.',
+          'info'
+        );
+      } finally {
+        loadingSection.classList.add('hidden');
+        generateBtn.disabled = false;
+        generateBtnLabel.textContent = 'Generate 2–3 Recipes';
+      }
+    }
+
+    // --- Redeem Access Code Handler ---
+    function handleRedeemCode() {
+      const code = (accessCodeInput.value || '').trim().toUpperCase();
+      codeStatus.classList.remove('hidden');
+
+      if (!code) {
+        codeStatus.textContent = 'Please enter an access code.';
+        codeStatus.className = 'text-xs font-medium mt-2 text-red-600';
+        return;
+      }
+
+      if (redeemedCodes.includes(code)) {
+        codeStatus.textContent = `Code "${code}" has already been applied.`;
+        codeStatus.className = 'text-xs font-medium mt-2 text-terracotta';
+        return;
+      }
+
+      if (!VALID_CODES.includes(code)) {
+        codeStatus.textContent = 'Invalid access code. Try PLATE30 to unlock +30 generations.';
+        codeStatus.className = 'text-xs font-medium mt-2 text-red-600';
+        return;
+      }
+
+      creditsLeft += PACK_CREDITS;
+      redeemedCodes.push(code);
+      saveCurrentState();
+      updateCreditUI();
+      hideStatus();
+
+      accessCodeInput.value = '';
+      codeStatus.textContent = `Success! Added +${PACK_CREDITS} recipe generations (${creditsLeft} total left).`;
+      codeStatus.className = 'text-xs font-semibold mt-2 text-emerald-700';
+    }
+
+    // --- Event Listeners ---
+    openAuthBtn.addEventListener('click', () => openAuthModal('login'));
+    signOutBtn.addEventListener('click', handleSignOut);
+    closeAuthModalBtn.addEventListener('click', closeAuthModal);
+    modeLoginBtn.addEventListener('click', () => openAuthModal('login'));
+    modeRegisterBtn.addEventListener('click', () => openAuthModal('register'));
+    authForm.addEventListener('submit', handleAuthSubmit);
+    authModal.addEventListener('click', (e) => {
+      if (e.target === authModal) closeAuthModal();
+    });
+
+    clearIngredientsBtn.addEventListener('click', () => {
+      ingredientsInput.value = '';
+      hideStatus();
+      ingredientsInput.focus();
+    });
+
+    generateBtn.addEventListener('click', handleGenerateRecipes);
+    redeemCodeBtn.addEventListener('click', handleRedeemCode);
+    accessCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleRedeemCode();
+      }
+    });
+
+    // --- Boot ---
+    renderQuickChips();
+    renderPreferencePills();
+    initSession();
+  </script>
+</body>
+</html>
